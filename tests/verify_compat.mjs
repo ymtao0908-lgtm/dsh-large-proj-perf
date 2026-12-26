@@ -323,7 +323,9 @@ check('memory budget: cold log memo is also entry-count bounded',
 const memBudgetSrc = readFileSync(new URL('../lib/memory-budget.js', import.meta.url), 'utf8')
 const constantsSrc = readFileSync(new URL('../lib/constants.js', import.meta.url), 'utf8')
 check('memory budget: plugin only evicts unpinned entries (refs === 0)',
-  memBudgetSrc.includes('candidate?.refs > 0') && memBudgetSrc.includes('continue'))
+  // refs 可能是 undefined（新版 PreparedEntry 才带 lease 计数）：`undefined > 0` 为 false，
+  // 会把被钉住的条目误删；必须 `(refs ?? 0) > 0` 才算「被 lease 钉住」。
+  memBudgetSrc.includes('(candidate?.refs ?? 0) > 0') && memBudgetSrc.includes('continue'))
 check('memory budget: defaults to 512 MiB, 0 disables',
   // 默认值住在 constants.js（具名常量），config.js 引用它；0 关闭的分支在模块里。
   /DEFAULT_MEMORY_BUDGET_BYTES = 536870912/.test(constantsSrc)
